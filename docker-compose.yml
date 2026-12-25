@@ -1,0 +1,84 @@
+# PulseWatch: PostgreSQL + API + фоновый воркер проверок + демо-сервис для мониторинга.
+# Запуск:  docker compose up -d --build   →   http://localhost:8000  (статус: /status, API: /docs)
+
+x-app-env: &app-env
+  PW_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pulsewatch}:${POSTGRES_PASSWORD:-pulsewatch}@db:5432/${POSTGRES_DB:-pulsewatch}
+  PW_JWT_SECRET: ${PW_JWT_SECRET:-change-me-in-production-please-32b}
+  PW_ENVIRONMENT: ${PW_ENVIRONMENT:-prod}
+  PW_LOG_LEVEL: ${PW_LOG_LEVEL:-INFO}
+  PW_LOG_JSON: "true"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulsewatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulsewatch}
+      POSTGRES_DB: ${POSTGRES_DB:-pulsewatch}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - backend
+
+  api:
+    build: .
+    image: pulsewatch:latest
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      # Проверки выполняет отдельный воркер — API только обслуживает запросы
+      PW_SCHEDULER_ENABLED: "false"
+    ports:
+      - "${PW_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
+  worker:
+    build: .
+    image: pulsewatch:latest
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      # ждём, пока API создаст схему БД (init_db) — без гонки create_all
+      api:
+        condition: service_healthy
+    # У воркера нет HTTP-сервера — отключаем HEALTHCHECK, унаследованный из Dockerfile
+    healthcheck:
+      disable: true
+    networks:
+      - backend
+
+  # Демо-цель для мониторинга: добавьте монитор с URL http://target:8080/
+  target:
+    image: python:3.11-alpine
+    restart: unless-stopped
+    command: ["python", "-m", "http.server", "8080", "--directory", "/srv"]
+    working_dir: /srv
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - backend
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+    driver: bridge

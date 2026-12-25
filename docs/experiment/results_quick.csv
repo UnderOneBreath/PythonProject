@@ -1,0 +1,11 @@
+n,strategy,family,concurrency,median_s,min_s,max_s,checks_per_s,speedup_vs_sequential,down_detected,runs_s
+10,sequential,sequential,1,1.8800,1.8800,1.8800,5.32,1.00,3,1.8800
+10,asyncio-10,asyncio,10,0.5287,0.5287,0.5287,18.91,3.56,3,0.5287
+10,asyncio-30,asyncio,30,0.5320,0.5320,0.5320,18.80,3.53,3,0.5320
+10,threads-10,threads,10,0.5271,0.5271,0.5271,18.97,3.57,3,0.5271
+10,threads-30,threads,30,0.5288,0.5288,0.5288,18.91,3.56,3,0.5288
+30,sequential,sequential,1,5.6338,5.6338,5.6338,5.33,1.00,3,5.6338
+30,asyncio-10,asyncio,10,0.8422,0.8422,0.8422,35.62,6.69,3,0.8422
+30,asyncio-30,asyncio,30,0.5485,0.5485,0.5485,54.69,10.27,3,0.5485
+30,threads-10,threads,10,0.8371,0.8371,0.8371,35.84,6.73,3,0.8371
+30,threads-30,threads,30,0.5300,0.5300,0.5300,56.60,10.63,3,0.5300

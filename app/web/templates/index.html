@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseWatch — мониторинг доступности</title>
+  <meta name="description" content="PulseWatch: мониторинг доступности сайтов и API">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2322c55e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">PulseWatch</span>
+    </div>
+    <nav class="topnav">
+      <a href="/status" target="_blank" rel="noopener">Статус-страница</a>
+      <a href="/docs" target="_blank" rel="noopener">API docs</a>
+      <span id="user-email" class="user-email hidden"></span>
+      <button id="logout-btn" type="button" class="btn btn-ghost btn-sm hidden">Выйти</button>
+    </nav>
+  </header>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ===== Экран входа / регистрации ===== -->
+  <main id="auth-view" class="auth-view hidden">
+    <section class="card auth-card">
+      <h1>Мониторинг сайтов и API</h1>
+      <p class="muted">Следите за доступностью сервисов, временем ответа и инцидентами.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="login" role="tab">Вход</button>
+        <button type="button" class="tab" data-tab="register" role="tab">Регистрация</button>
+      </div>
+
+      <form id="login-form" class="form" autocomplete="on" novalidate>
+        <label>Email
+          <input type="email" name="username" required autocomplete="username" placeholder="you@example.com">
+        </label>
+        <label>Пароль
+          <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <div class="form-error hidden" data-role="error"></div>
+        <button type="submit" class="btn btn-primary btn-block">Войти</button>
+      </form>
+
+      <form id="register-form" class="form hidden" autocomplete="on" novalidate>
+        <label>Email
+          <input type="email" name="email" required autocomplete="username" placeholder="you@example.com">
+        </label>
+        <label>Пароль <span class="hint">(минимум 8 символов)</span>
+          <input type="password" name="password" required minlength="8" autocomplete="new-password">
+        </label>
+        <label>Повторите пароль
+          <input type="password" name="password2" required minlength="8" autocomplete="new-password">
+        </label>
+        <div class="form-error hidden" data-role="error"></div>
+        <button type="submit" class="btn btn-primary btn-block">Создать аккаунт</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ===== Дашборд ===== -->
+  <main id="app-view" class="app-view hidden">
+    <section class="summary" id="summary">
+      <div class="summary-item"><span class="summary-value" id="sum-total">0</span><span class="summary-label">мониторов</span></div>
+      <div class="summary-item up"><span class="summary-value" id="sum-up">0</span><span class="summary-label">работают</span></div>
+      <div class="summary-item down"><span class="summary-value" id="sum-down">0</span><span class="summary-label">недоступны</span></div>
+      <div class="summary-item pending"><span class="summary-value" id="sum-pending">0</span><span class="summary-label">ожидают проверки</span></div>
+      <div class="summary-refresh">
+        <span class="muted small" id="last-refresh">—</span>
+        <button type="button" id="refresh-btn" class="btn btn-ghost btn-sm" title="Обновить">⟳ Обновить</button>
+        <button type="button" id="toggle-add-btn" class="btn btn-primary btn-sm">+ Добавить монитор</button>
+      </div>
+    </section>
+
+    <section id="add-section" class="card add-card hidden">
+      <h2>Новый монитор</h2>
+      <form id="add-form" class="form grid-form" novalidate>
+        <label class="span-2">Название
+          <input type="text" name="name" required maxlength="100" placeholder="Мой сайт">
+        </label>
+        <label class="span-2">Тип проверки
+          <select name="check_type" id="check-type-select">
+            <option value="http" selected>HTTP(S) — сайт или API</option>
+            <option value="tcp">TCP-порт — сервер / VPS по IP</option>
+          </select>
+        </label>
+        <label class="span-2"><span id="url-label">URL</span>
+          <input type="text" name="url" required placeholder="https://example.com/health" autocomplete="off">
+          <span class="hint" id="url-hint">Полный адрес страницы или API-эндпоинта</span>
+        </label>
+        <label class="http-only">Метод
+          <select name="method">
+            <option value="GET" selected>GET</option>
+            <option value="HEAD">HEAD</option>
+            <option value="POST">POST</option>
+          </select>
+        </label>
+        <label class="http-only">Ожидаемый код
+          <input type="number" name="expected_status" value="200" min="100" max="599" required>
+        </label>
+        <label>Интервал, сек
+          <input type="number" name="interval_seconds" value="60" min="10" max="86400" required>
+        </label>
+        <label>Таймаут, сек
+          <input type="number" name="timeout_seconds" value="10" min="0.1" max="60" step="0.1" required>
+        </label>
+        <label class="span-2 http-only">Ключевое слово <span class="hint">(необязательно — должно встречаться в ответе)</span>
+          <input type="text" name="keyword" maxlength="255" placeholder="OK">
+        </label>
+        <label class="checkbox span-2">
+          <input type="checkbox" name="is_public" checked>
+          Показывать на публичной статус-странице
+        </label>
+        <div class="form-error hidden span-4" data-role="error"></div>
+        <div class="form-actions span-4">
+          <button type="button" class="btn btn-ghost" id="cancel-add-btn">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="layout">
+      <div class="monitors-col">
+        <div id="monitors-empty" class="card empty hidden">
+          <div class="empty-icon" aria-hidden="true">📡</div>
+          <p>Пока нет ни одного монитора.</p>
+          <p class="muted">Нажмите «+ Добавить монитор», чтобы начать отслеживать сайт или API.</p>
+        </div>
+        <div id="monitors-list" class="monitors-list"></div>
+      </div>
+
+      <aside id="detail-panel" class="card detail-panel hidden" aria-live="polite">
+        <div class="detail-head">
+          <div class="detail-title">
+            <span id="detail-dot" class="dot pending"></span>
+            <div>
+              <h2 id="detail-name">—</h2>
+              <a id="detail-url" class="detail-url" href="#" target="_blank" rel="noopener noreferrer">—</a>
+            </div>
+          </div>
+          <button type="button" id="detail-close" class="btn btn-ghost btn-sm" aria-label="Закрыть">✕</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat"><span class="stat-label">Uptime 24ч</span><span class="stat-value" id="stat-uptime">—</span></div>
+          <div class="stat"><span class="stat-label">Среднее</span><span class="stat-value" id="stat-avg">—</span></div>
+          <div class="stat"><span class="stat-label">p95</span><span class="stat-value" id="stat-p95">—</span></div>
+          <div class="stat"><span class="stat-label">Проверок 24ч</span><span class="stat-value" id="stat-total">—</span></div>
+        </div>
+
+        <h3>Время ответа <span class="muted small">(последние 100 проверок)</span></h3>
+        <div class="chart-wrap">
+          <canvas id="chart" height="220" aria-label="График времени ответа"></canvas>
+          <div id="chart-tooltip" class="chart-tooltip hidden"></div>
+        </div>
+        <div class="chart-legend small muted">
+          <span><i class="legend-line"></i> время ответа, мс</span>
+          <span><i class="legend-down"></i> проверка неуспешна</span>
+        </div>
+
+        <h3>Инциденты</h3>
+        <ul id="incidents-list" class="incidents"></ul>
+
+        <h3>Последние проверки</h3>
+        <div class="table-wrap">
+          <table class="checks-table">
+            <thead><tr><th>Время</th><th>Статус</th><th>Код</th><th>Ответ</th><th>Ошибка</th></tr></thead>
+            <tbody id="checks-tbody"></tbody>
+          </table>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="footer muted small">
+    PulseWatch · <a href="/status">статус</a> · <a href="/docs">Swagger</a> · <a href="/metrics">metrics</a>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

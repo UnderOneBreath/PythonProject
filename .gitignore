@@ -1,0 +1,57 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+build/
+dist/
+pip-wheel-metadata/
+
+# --- Виртуальные окружения ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Секреты и локальная конфигурация ---
+.env
+.env.*
+!.env.example
+
+# --- Базы данных ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# --- Тесты и покрытие ---
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- IDE / ОС ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Логи ---
+*.log
+
+# ВАЖНО: docs/experiment/ (результаты эксперимента) НЕ игнорируется — коммитится в репозиторий.
+
+# --- Профилирование ---
+*.prof
+prof.out
+
+.venv/
+__pycache__/
+*.pyc
+.env

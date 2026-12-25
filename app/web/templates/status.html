@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Статус сервисов — PulseWatch</title>
+  <meta name="description" content="Публичная страница статуса сервисов">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2322c55e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">PulseWatch · Статус</span>
+    </div>
+    <nav class="topnav">
+      <a href="/">Дашборд</a>
+      <a href="/docs">API docs</a>
+    </nav>
+  </header>
+
+  <main class="status-view">
+    <section id="banner" class="banner unknown" role="status" aria-live="polite">
+      <div class="banner-icon" id="banner-icon" aria-hidden="true">?</div>
+      <div>
+        <h1 id="banner-title">Загрузка статуса…</h1>
+        <p id="banner-sub">Получаем данные о сервисах</p>
+      </div>
+    </section>
+
+    <section class="card status-list" aria-label="Список сервисов">
+      <div class="status-row status-head">
+        <span></span>
+        <span>Сервис</span>
+        <span class="sr-num">Uptime 24ч</span>
+        <span class="sr-num sr-hide-sm">Ответ</span>
+        <span class="sr-num sr-hide-sm">Обновлено</span>
+      </div>
+      <div id="status-rows"></div>
+    </section>
+
+    <p class="muted small" style="text-align:center">
+      Страница обновляется автоматически каждые 30 секунд · <span id="generated-at">—</span>
+    </p>
+  </main>
+
+  <footer class="footer muted small">Работает на PulseWatch</footer>
+
+  <script src="/static/status.js"></script>
+</body>
+</html>
